@@ -3,3 +3,14 @@
 /.pnpm-store/
 .idea
 /init_dump/
+
+# Large local DB dumps
+/init/db/*dump*.sql
+
+# Local scratch / debug files
+/test.txt
+/check_token.sh
+
+/docker-shell.sh
+/version-bump
+/version-bump
