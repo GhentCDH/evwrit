@@ -4,6 +4,8 @@
 # Put parameters here that don't need to change on each machine where the app is deployed
 # https://symfony.com/doc/current/best_practices/configuration.html#application-related-configuration
 parameters:
+    # Dev auth bypass is off unless DEV_AUTH_BYPASS=1 is set (see App\Security\DevAuthBypass)
+    env(DEV_AUTH_BYPASS): '0'
 
 services:
     # default configuration for services in *this* file
@@ -153,6 +155,12 @@ services:
         arguments: [ ]
         public: true
 
+    # Dev-only switch that makes every request public; ignored outside APP_ENV=dev
+    App\Security\DevAuthBypass:
+        arguments:
+            $environment: '%kernel.environment%'
+            $flag: '%env(bool:DEV_AUTH_BYPASS)%'
+
     # Custom Keycloak Bearer User Provider
     custom_keycloak_bearer_user_provider:
         class: App\Security\User\CustomKeycloakBearerUserProvider
@@ -170,6 +178,12 @@ services:
     IDCI\Bundle\KeycloakSecurityBundle\Security\Authenticator\KeycloakBearerAuthenticator:
         arguments:
             $userProvider: '@custom_keycloak_bearer_user_provider'
+
+    # ...and make it ignore bearer tokens while the dev auth bypass is on
+    App\Security\Authenticator\StandDownOnDevBypassAuthenticator:
+        decorates: IDCI\Bundle\KeycloakSecurityBundle\Security\Authenticator\KeycloakBearerAuthenticator
+        arguments:
+            $inner: '@.inner'
 
     # Register JSON Exception Listener
     App\EventListener\JsonExceptionListener:
