@@ -75,10 +75,10 @@ abstract class AbstractAnnotationSchema extends AbstractSchema
 
         // the annotated text selection, flattened onto the annotation (link hidden)
         $this->embed('textSelection', function (FieldCollector $f): void {
-            $f->integer('text_id')->hidden()->required()->hiddenInForm()->noFieldInput()->exposeAs('source_id'); // set programmatically, hidden in UI
-            $f->integer('selection_start')->required()->hiddenInForm()->noFieldInput()->exposeAs('start');
-            $f->integer('selection_end')->required()->hiddenInForm()->noFieldInput()->exposeAs('end');
-            $f->text('text')->required()->hiddenInForm()->noFieldInput()->exposeAs('exact');
+            $f->integer('text_id')->hidden()->required()->noFieldInput()->exposeAs('source_id'); // set programmatically, hidden in UI
+            $f->integer('selection_start')->required()->noFieldInput()->exposeAs('start');
+            $f->integer('selection_end')->required()->noFieldInput()->exposeAs('end');
+            $f->text('text')->required()->noFieldInput()->exposeAs('exact');
             // NOT NULL columns not part of the public contract, populated by the hooks below
             // so a selection can be created from source_id/start/end/exact.
             // text_edited: default once at creation, never clobber later edits.
@@ -87,7 +87,7 @@ abstract class AbstractAnnotationSchema extends AbstractSchema
             $f->onSave(static function (TextSelection $s): void {
                 $s->selection_length = (int) $s->selection_end - (int) $s->selection_start;
             });
-        }, EmbeddedRelationField::MODE_NESTED)->hideLink()->exposeAs('selector');
+        }, EmbeddedRelationField::MODE_NESTED)->hiddenInForm()->hiddenInTable()->hiddenInView()->hideLink()->exposeAs('selector');
 
     }
 
