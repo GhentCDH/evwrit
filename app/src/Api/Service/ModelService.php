@@ -99,8 +99,8 @@ class ModelService
 
         // Custom root attributes first; fixed keys are authoritative and override.
         $out = array_merge($schema->getExtra(), [
-            'id' => $schema->getKey(),
-            'name' => $schema->getName(),
+            'name' => $schema->getKey(),
+            'title' => $schema->getName(),
             'kind' => $schema->getKind(),
             'operations' => $operations,
         ]);

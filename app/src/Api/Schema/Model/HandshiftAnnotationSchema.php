@@ -30,9 +30,9 @@ class HandshiftAnnotationSchema extends AbstractAnnotationSchema
         parent::configure();
 
         // scalar columns
-        $this->integer('internal_hand_num', 'Internal hand number')->colspan(12);
-        $this->string('status')->colspan(12)->max(255);
-        $this->text('comment')->colspan(12);
+        $this->integer('internal_hand_num', 'Internal hand number');
+        $this->string('status')->max(255);
+        $this->text('comment');
 
         $this->meta([
             'color' => '#6200D1',
