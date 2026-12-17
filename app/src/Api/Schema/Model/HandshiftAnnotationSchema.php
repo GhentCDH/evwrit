@@ -37,6 +37,7 @@ class HandshiftAnnotationSchema extends AbstractAnnotationSchema
         $this->meta([
             'color' => '#6200D1',
             'isRoot' => true,
+            'target' => 'gutter'
         ]);
 
 
