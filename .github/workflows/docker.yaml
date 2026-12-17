@@ -3,6 +3,7 @@ name: Docker image
 on:
   push:
     tags: ['v*']
+  pull_request:
   workflow_dispatch:
 
 jobs:
@@ -14,3 +15,5 @@ jobs:
     with:
       image: ghentcdh/evwrit
       target: prod
+      # Pull requests from forks get a read-only token: build them without pushing.
+      push: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
