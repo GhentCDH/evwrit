@@ -1,0 +1,249 @@
+#!/bin/bash
+
+set -e
+
+# Parse command line arguments
+QUIET=false
+ARGS=()
+while [[ $# -gt 0 ]]; do
+    case $1 in
+        -q|--quiet)
+            QUIET=true
+            shift
+            ;;
+        -h|--help)
+            echo "Usage: version-bump [OPTIONS] [--patch|--minor|--major|<version>]"
+            echo ""
+            echo "Options:"
+            echo "  -q, --quiet    Auto-answer yes to all prompts"
+            echo "  -h, --help     Show this help message"
+            echo ""
+            echo "Examples:"
+            echo "  version-bump --patch        Bump patch version (0.9.0 -> 0.9.1)"
+            echo "  version-bump --minor        Bump minor version (0.9.0 -> 0.10.0)"
+            echo "  version-bump --major        Bump major version (0.9.0 -> 1.0.0)"
+            echo "  version-bump 1.2.3          Set specific version to 1.2.3"
+            echo "  version-bump -q --patch     Bump patch version without prompts"
+            exit 0
+            ;;
+        *)
+            ARGS+=("$1")
+            shift
+            ;;
+    esac
+done
+
+# Restore positional parameters
+set -- "${ARGS[@]}"
+
+# Colors for output
+RED='\033[0;31m'
+GREEN='\033[0;32m'
+YELLOW='\033[1;33m'
+NC='\033[0m' # No Color
+
+# Function to display usage
+usage() {
+    echo "Usage: version-bump [OPTIONS] [--patch|--minor|--major|<version>]"
+    echo ""
+    echo "Options:"
+    echo "  -q, --quiet    Auto-answer yes to all prompts"
+    echo "  -h, --help     Show this help message"
+    echo ""
+    echo "Examples:"
+    echo "  version-bump --patch        Bump patch version (0.9.0 -> 0.9.1)"
+    echo "  version-bump --minor        Bump minor version (0.9.0 -> 0.10.0)"
+    echo "  version-bump --major        Bump major version (0.9.0 -> 1.0.0)"
+    echo "  version-bump 1.2.3          Set specific version to 1.2.3"
+    echo "  version-bump -q --patch     Bump patch version without prompts"
+    exit 1
+}
+
+# Function to locate composer.json
+locate_composer_json() {
+    if [ -f composer.json ]; then
+        echo "composer.json"
+    elif [ -f app/composer.json ]; then
+        echo "app/composer.json"
+    else
+        return 1
+    fi
+}
+
+# Function to extract current version from composer.json
+get_current_version() {
+    grep -Po '"version":\s*"\K[^"]*' "$COMPOSER_JSON_PATH"
+}
+
+# Function to bump version
+bump_version() {
+    local current=$1
+    local type=$2
+
+    IFS='.' read -r major minor patch <<< "$current"
+
+    case $type in
+        patch)
+            patch=$((patch + 1))
+            ;;
+        minor)
+            minor=$((minor + 1))
+            patch=0
+            ;;
+        major)
+            major=$((major + 1))
+            minor=0
+            patch=0
+            ;;
+        *)
+            echo -e "${RED}Invalid bump type: $type${NC}"
+            exit 1
+            ;;
+    esac
+
+    echo "$major.$minor.$patch"
+}
+
+# Function to validate semantic version
+validate_version() {
+    local version=$1
+    if [[ ! $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+        echo -e "${RED}Invalid version format: $version${NC}"
+        echo "Version must be in format: X.Y.Z (e.g., 1.2.3)"
+        exit 1
+    fi
+}
+
+# Function to get current branch name
+get_current_branch() {
+    git rev-parse --abbrev-ref HEAD
+}
+
+# Check if we're in a git repository
+if [ ! -d .git ]; then
+    echo -e "${RED}Error: Not a git repository${NC}"
+    exit 1
+fi
+
+# Check if composer.json exists
+COMPOSER_JSON_PATH=$(locate_composer_json)
+if [ $? -ne 0 ]; then
+    echo -e "${RED}Error: composer.json not found in root or app/ directory${NC}"
+    exit 1
+fi
+
+echo -e "${GREEN}Found composer.json at: $COMPOSER_JSON_PATH${NC}"
+
+# Check if we're on main/master branch
+CURRENT_BRANCH=$(get_current_branch)
+if [[ ! $CURRENT_BRANCH =~ ^(main|master)$ ]]; then
+    echo -e "${RED}Error: You must be on 'main' or 'master' branch to create a release${NC}"
+    echo -e "${RED}Current branch: $CURRENT_BRANCH${NC}"
+    echo ""
+
+    if [ "$QUIET" = false ]; then
+        read -p "Continue anyway? (y/N) " -n 1 -r
+        echo
+        if [[ ! $REPLY =~ ^[Yy]$ ]]; then
+            exit 1
+        fi
+    else
+        echo "Continuing anyway (quiet mode)"
+    fi
+fi
+
+# Check for uncommitted changes
+if ! git diff-index --quiet HEAD --; then
+    echo -e "${YELLOW}Warning: You have uncommitted changes${NC}"
+
+    if [ "$QUIET" = false ]; then
+        read -p "Continue anyway? (y/N) " -n 1 -r
+        echo
+        if [[ ! $REPLY =~ ^[Yy]$ ]]; then
+            exit 1
+        fi
+    else
+        echo "Continuing anyway (quiet mode)"
+    fi
+fi
+
+# Parse arguments
+if [ $# -eq 0 ]; then
+    usage
+fi
+
+# Get current version
+CURRENT_VERSION=$(get_current_version)
+echo -e "${GREEN}Current version: $CURRENT_VERSION${NC}"
+
+# Determine new version
+case $1 in
+    --patch)
+        NEW_VERSION=$(bump_version "$CURRENT_VERSION" "patch")
+        ;;
+    --minor)
+        NEW_VERSION=$(bump_version "$CURRENT_VERSION" "minor")
+        ;;
+    --major)
+        NEW_VERSION=$(bump_version "$CURRENT_VERSION" "major")
+        ;;
+    --help|-h)
+        usage
+        ;;
+    *)
+        NEW_VERSION=$1
+        validate_version "$NEW_VERSION"
+        ;;
+esac
+
+echo -e "${GREEN}New version: $NEW_VERSION${NC}"
+
+# Confirm the version bump
+if [ "$QUIET" = false ]; then
+    read -p "Proceed with version bump? (y/N) " -n 1 -r
+    echo
+    if [[ ! $REPLY =~ ^[Yy]$ ]]; then
+        echo "Aborted"
+        exit 1
+    fi
+else
+    echo "Proceeding with version bump (quiet mode)"
+fi
+
+# Create and checkout new version branch
+BRANCH_NAME="release/v$NEW_VERSION"
+echo -e "${YELLOW}Creating branch: $BRANCH_NAME${NC}"
+git checkout -b "$BRANCH_NAME"
+
+# Update composer.json with new version
+echo -e "${YELLOW}Updating $COMPOSER_JSON_PATH...${NC}"
+if [[ "$OSTYPE" == "darwin"* ]]; then
+    # macOS
+    sed -i '' "s/\"version\": \"$CURRENT_VERSION\"/\"version\": \"$NEW_VERSION\"/" "$COMPOSER_JSON_PATH"
+else
+    # Linux
+    sed -i "s/\"version\": \"$CURRENT_VERSION\"/\"version\": \"$NEW_VERSION\"/" "$COMPOSER_JSON_PATH"
+fi
+
+# Verify the change
+UPDATED_VERSION=$(get_current_version)
+if [ "$UPDATED_VERSION" != "$NEW_VERSION" ]; then
+    echo -e "${RED}Error: Failed to update version in $COMPOSER_JSON_PATH${NC}"
+    git checkout -
+    git branch -D "$BRANCH_NAME"
+    exit 1
+fi
+
+# Commit the version bump
+echo -e "${YELLOW}Creating version commit...${NC}"
+git add "$COMPOSER_JSON_PATH"
+git commit -m "chore: bump version to $NEW_VERSION"
+
+echo -e "${GREEN}✓ Version bumped successfully!${NC}"
+echo -e "${GREEN}✓ Branch: $BRANCH_NAME${NC}"
+echo -e "${GREEN}✓ Commit created${NC}"
+echo ""
+echo -e "${YELLOW}Next steps:${NC}"
+echo "  - Make any additional changes or merges"
+echo "  - Run './version-push' to tag and push the release"
+
