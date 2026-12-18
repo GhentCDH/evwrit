@@ -2,6 +2,14 @@ imports:
   # Import Keycloak security providers
   - { resource: '@IDCIKeycloakSecurityBundle/Resources/config/security.yaml' }
 
+parameters:
+  # Role required to access the /api endpoints.
+  app.api_access_role: 'ROLE_EDITOR'
+
+# Dev auth bypass: with APP_ENV=dev and DEV_AUTH_BYPASS=1, DevBypassAuthenticator logs
+# every request in as a fake "dev" user with all app roles, so every rule below passes.
+# It does nothing in any other environment. See App\Security\DevAuthBypass.
+
 security:
 #  enable_authenticator_manager: true
   providers:
@@ -9,6 +17,12 @@ security:
       id: App\Security\User\CustomKeycloakBearerUserProvider
     custom_keycloak_user_provider:
       id: App\Security\User\CustomKeycloakUserProvider
+    dev_bypass_user_provider:
+      id: App\Security\User\DevBypassUserProvider
+    # Lets the session refresh the dev user (and drop it once the bypass is off)
+    main_user_provider:
+      chain:
+        providers: [custom_keycloak_user_provider, dev_bypass_user_provider]
 
   firewalls:
 
@@ -18,13 +32,15 @@ security:
       provider: custom_keycloak_bearer # Use custom user provider
       entry_point: IDCI\Bundle\KeycloakSecurityBundle\Security\EntryPoint\BearerAuthenticationEntryPoint
       custom_authenticators:
+        - App\Security\Authenticator\DevBypassAuthenticator  # first, so it wins over stale tokens
         - IDCI\Bundle\KeycloakSecurityBundle\Security\Authenticator\KeycloakBearerAuthenticator
 
     main:
       pattern: ^/
-      provider: custom_keycloak_user_provider
+      provider: main_user_provider
       entry_point: App\Security\EntryPoint\CustomAuthenticationEntryPoint
       custom_authenticators:
+        - App\Security\Authenticator\DevBypassAuthenticator
         - IDCI\Bundle\KeycloakSecurityBundle\Security\Authenticator\KeycloakAuthenticator
       logout:
         path: idci_keycloak_security_auth_logout
@@ -34,20 +50,20 @@ security:
     - { path: ^/_profiler, roles: PUBLIC_ACCESS }
     - { path: ^/_wdt, roles: PUBLIC_ACCESS }
 
-    # Allow OPTIONS requests (CORS preflight) without authentication
-    - { path: ^/api, methods: [OPTIONS], allow_if: "true" }
-
     # Keycloak authentication routes - public access
     - { path: ^/auth, roles: PUBLIC_ACCESS }
     - { path: ^/login, roles: PUBLIC_ACCESS }
     - { path: ^/logout, roles: PUBLIC_ACCESS }
     - { path: ^/user, roles: PUBLIC_ACCESS }
 
-    # API endpoints - require ROLE_EDITOR
-    - { path: ^/api, roles: ROLE_EDITOR }
-
     # Health check endpoint - public access
     - { path: ^/health, roles: PUBLIC_ACCESS }
+
+    # Allow OPTIONS requests (CORS preflight) without authentication
+    - { path: ^/api, methods: [OPTIONS], allow_if: "true" }
+
+    # API endpoints - require app.api_access_role (ROLE_EDITOR)
+    - { path: ^/api, roles: '%app.api_access_role%' }
 
     # All other routes - require authentication (any role)
     - { path: ^/, roles: IS_AUTHENTICATED_FULLY }

@@ -139,7 +139,8 @@ class MorphoSyntacticalAnnotation extends AbstractAnnotationModel
      */
     public function modalityForm(): belongsTo
     {
-        return $this->belongsTo(AnnotationModalityForm::class);
+        // the DB column is misspelled "annotation_modality_for_id"
+        return $this->belongsTo(AnnotationModalityForm::class, 'annotation_modality_for_id');
     }
 
     /**
