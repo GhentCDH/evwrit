@@ -42,7 +42,7 @@ class ModelServiceTest extends KernelTestCase
             array_keys($out['operations'])
         );
         self::assertSame('POST', $out['operations']['create']['method']);
-        self::assertSame('/api/model/handshift_annotation/{id}', $out['operations']['findOne']['uri']);
+        self::assertSame('/api/crouton/model/handshift_annotation/{id}', $out['operations']['findOne']['uri']);
         self::assertSame('#6200D1', $out['annotation']['color']);
     }
 

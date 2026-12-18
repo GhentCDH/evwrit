@@ -3,6 +3,7 @@
 namespace App\Tests\Api\Schema;
 
 use App\Api\Schema\Field\EmbeddedRelationField;
+use App\Api\Schema\Field\RelationField;
 use App\Api\Schema\Field\ScalarField;
 use App\Api\Schema\SchemaRegistry;
 use Illuminate\Database\Capsule\Manager;
@@ -45,6 +46,20 @@ class SchemaColumnsTest extends KernelTestCase
                             $schema->getKey(),
                             $field->getId(),
                             $field->getSource(),
+                            (new $modelClass())->getTable()
+                        );
+                    }
+                    continue;
+                }
+
+                // a belongsTo whose foreign key isn't a column reads back null and fails on write
+                if ($field instanceof RelationField) {
+                    if (!in_array($field->getForeignKey(), $columns, true)) {
+                        $problems[] = sprintf(
+                            '%s.%s -> no foreign key column "%s" on %s',
+                            $schema->getKey(),
+                            $field->getId(),
+                            $field->getForeignKey(),
                             (new $modelClass())->getTable()
                         );
                     }

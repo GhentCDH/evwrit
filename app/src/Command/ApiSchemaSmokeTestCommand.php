@@ -379,7 +379,7 @@ class HttpCrudDriver implements CrudDriver
     {
         if ($this->operations === null) {
             $describe = $this->client
-                ->request('GET', sprintf('%s/api/model/%s/schema', $this->baseUrl, $this->key), ['headers' => ['Accept' => 'application/json']])
+                ->request('GET', sprintf('%s/api/crouton/model/%s/schema', $this->baseUrl, $this->key), ['headers' => ['Accept' => 'application/json']])
                 ->toArray(false);
             $this->operations = $describe['operations'] ?? [];
         }

@@ -87,7 +87,7 @@ interface SchemaInterface
     public function getExtra(): array;
 
     /**
-     * Whether this schema appears in the service directory (GET /api/model).
+     * Whether this schema appears in the service directory (GET /api/crouton/services).
      */
     public function isListed(): bool;
 }

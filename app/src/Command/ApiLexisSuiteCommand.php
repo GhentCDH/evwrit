@@ -74,7 +74,7 @@ class ApiLexisSuiteCommand extends Command
 
         try {
             // 1. Load the lexis schema.
-            [$status, $schema] = $this->send($client, 'GET', $baseUrl.'/api/model/'.rawurlencode($key).'/schema', null);
+            [$status, $schema] = $this->send($client, 'GET', $baseUrl.'/api/crouton/model/'.rawurlencode($key).'/schema', null);
             $this->assertStatus($status, [200], 'GET lexis schema');
             $operations = $schema['operations'] ?? [];
             $columns = $schema['columns'] ?? [];

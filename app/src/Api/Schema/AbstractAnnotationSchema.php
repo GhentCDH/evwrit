@@ -43,6 +43,15 @@ abstract class AbstractAnnotationSchema extends AbstractSchema
         return (new RelationIntrospector())->discoverLookupRelations($this->schemaModel());
     }
 
+    /**
+     * Whether the annotation table has `created`/`modified` columns. The text-structure
+     * tables don't; their schemas override this to false.
+     */
+    protected function hasTimestamps(): bool
+    {
+        return true;
+    }
+
     protected function configure(): void
     {
         $this->key($this->schemaKey())
@@ -70,8 +79,10 @@ abstract class AbstractAnnotationSchema extends AbstractSchema
             $this->relations(...$relations);
         }
 
-        $this->date('created')->hiddenInForm()->noFieldInput()->updatable(false)->creatable(false);
-        $this->date('modified')->hiddenInForm()->noFieldInput()->updatable(false)->creatable(false);
+        if ($this->hasTimestamps()) {
+            $this->date('created')->hiddenInForm()->noFieldInput()->updatable(false)->creatable(false);
+            $this->date('modified')->hiddenInForm()->noFieldInput()->updatable(false)->creatable(false);
+        }
 
         // the annotated text selection, flattened onto the annotation (link hidden)
         $this->embed('textSelection', function (FieldCollector $f): void {

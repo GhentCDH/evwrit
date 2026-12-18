@@ -18,8 +18,13 @@ use Throwable;
 /**
  * Generic, schema-driven CRUD + describe endpoints for exposed models.
  *
+ * Built for crouton, so everything lives under /api/crouton: the service directory at
+ * /api/crouton/services and the per-model services at /api/crouton/model/{key}. Route
+ * names (api_model_*) are what ModelService/SchemaResourceResolver generate URIs from.
+ *
  * Lives under the existing ^/api firewall (stateless Keycloak bearer, ROLE_EDITOR).
  */
+#[Route('/api/crouton')]
 class ModelApiController extends BaseController
 {
     public function __construct(
@@ -30,13 +35,25 @@ class ModelApiController extends BaseController
         parent::__construct($container);
     }
 
-    #[Route('/api/model', name: 'api_model_list', methods: ['GET'])]
-    public function list(Request $request): JsonResponse
+    /**
+     * Directory of listed services (?all=1 includes unlisted ones, e.g. lookups).
+     */
+    #[Route('/services', name: 'api_crouton_services', methods: ['GET'])]
+    public function services(Request $request): JsonResponse
     {
         return $this->json($this->service->listServices($request->query->getBoolean('all')));
     }
 
-    #[Route('/api/model/{key}/schema', name: 'api_model_schema', methods: ['GET'])]
+    /**
+     * Directory of the listed annotation services only.
+     */
+    #[Route('/services/annotations', name: 'api_crouton_services_annotations', methods: ['GET'])]
+    public function annotationServices(): JsonResponse
+    {
+        return $this->json($this->service->listAnnotationServices());
+    }
+
+    #[Route('/model/{key}/schema', name: 'api_model_schema', methods: ['GET'])]
     public function schema(string $key): JsonResponse
     {
         $schema = $this->registry->get($key);
@@ -44,7 +61,7 @@ class ModelApiController extends BaseController
         return $this->json($this->service->describe($schema));
     }
 
-    #[Route('/api/model/{key}', name: 'api_model_find', methods: ['GET'])]
+    #[Route('/model/{key}', name: 'api_model_find', methods: ['GET'])]
     public function findAll(string $key, Request $request): JsonResponse
     {
         $schema = $this->requireOperation($key, SchemaInterface::OP_FIND_ALL);
@@ -52,7 +69,7 @@ class ModelApiController extends BaseController
         return $this->run(fn () => $this->json($this->service->findAll($schema, $request)));
     }
 
-    #[Route('/api/model/{key}/{id}', name: 'api_model_find_one', methods: ['GET'], requirements: ['id' => '\d+'])]
+    #[Route('/model/{key}/{id}', name: 'api_model_find_one', methods: ['GET'], requirements: ['id' => '\d+'])]
     public function findOne(string $key, int $id): JsonResponse
     {
         $schema = $this->requireOperation($key, SchemaInterface::OP_FIND_ONE);
@@ -60,7 +77,7 @@ class ModelApiController extends BaseController
         return $this->run(fn () => $this->json($this->service->findOne($schema, $id)));
     }
 
-    #[Route('/api/model/{key}', name: 'api_model_create', methods: ['POST'])]
+    #[Route('/model/{key}', name: 'api_model_create', methods: ['POST'])]
     public function create(string $key, Request $request): JsonResponse
     {
         $schema = $this->requireOperation($key, SchemaInterface::OP_CREATE);
@@ -72,7 +89,7 @@ class ModelApiController extends BaseController
         });
     }
 
-    #[Route('/api/model/{key}/{id}', name: 'api_model_update', methods: ['PUT'], requirements: ['id' => '\d+'])]
+    #[Route('/model/{key}/{id}', name: 'api_model_update', methods: ['PUT'], requirements: ['id' => '\d+'])]
     public function update(string $key, int $id, Request $request): JsonResponse
     {
         $schema = $this->requireOperation($key, SchemaInterface::OP_UPDATE);
@@ -82,7 +99,7 @@ class ModelApiController extends BaseController
         );
     }
 
-    #[Route('/api/model/{key}/{id}', name: 'api_model_patch', methods: ['PATCH'], requirements: ['id' => '\d+'])]
+    #[Route('/model/{key}/{id}', name: 'api_model_patch', methods: ['PATCH'], requirements: ['id' => '\d+'])]
     public function patch(string $key, int $id, Request $request): JsonResponse
     {
         $schema = $this->requireOperation($key, SchemaInterface::OP_PATCH);
@@ -92,7 +109,7 @@ class ModelApiController extends BaseController
         );
     }
 
-    #[Route('/api/model/{key}/{id}', name: 'api_model_delete', methods: ['DELETE'], requirements: ['id' => '\d+'])]
+    #[Route('/model/{key}/{id}', name: 'api_model_delete', methods: ['DELETE'], requirements: ['id' => '\d+'])]
     public function delete(string $key, int $id): JsonResponse
     {
         $schema = $this->requireOperation($key, SchemaInterface::OP_DELETE);

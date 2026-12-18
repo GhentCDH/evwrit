@@ -23,11 +23,11 @@ class ModelServiceLexisTest extends KernelTestCase
 
         // registered lookup schemas -> resource auto-filled to their /schema endpoint
         self::assertSame(
-            '/api/model/annotation_type_lexis/schema',
+            '/api/crouton/model/annotation_type_lexis/schema',
             $columns['type']['fieldInput']['options']['resource'] ?? null
         );
         self::assertSame(
-            '/api/model/annotation_standard_form_lexis/schema',
+            '/api/crouton/model/annotation_standard_form_lexis/schema',
             $columns['standardForm']['fieldInput']['options']['resource'] ?? null
         );
     }

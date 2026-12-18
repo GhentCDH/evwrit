@@ -3,6 +3,7 @@
 namespace App\Api\Service;
 
 use App\Api\Exception\ValidationException;
+use App\Api\Schema\AbstractAnnotationSchema;
 use App\Api\Schema\Field\EmbeddedRelationField;
 use App\Api\Schema\Field\FieldInterface;
 use App\Api\Schema\Field\RelationField;
@@ -56,14 +57,40 @@ class ModelService
             if (!$all && !$schema->isListed()) {
                 continue;
             }
-            $out[] = [
-                'id' => $schema->getKey(),
-                'label' => $schema->getName(),
-                'uri' => $this->router->generate('api_model_schema', ['key' => $schema->getKey()]),
-            ];
+            $out[] = $this->entry($schema);
         }
 
         return $out;
+    }
+
+    /**
+     * List the listed annotation services (schemas built on {@see AbstractAnnotationSchema})
+     * as {id, label, uri}; keeps registry order.
+     *
+     * @return array<int, array{id: string, label: string, uri: string}>
+     */
+    public function listAnnotationServices(): array
+    {
+        $out = [];
+        foreach ($this->registry->all() as $schema) {
+            if ($schema instanceof AbstractAnnotationSchema && $schema->isListed()) {
+                $out[] = $this->entry($schema);
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * @return array{id: string, label: string, uri: string}
+     */
+    private function entry(SchemaInterface $schema): array
+    {
+        return [
+            'id' => $schema->getKey(),
+            'label' => $schema->getName(),
+            'uri' => $this->router->generate('api_model_schema', ['key' => $schema->getKey()]),
+        ];
     }
 
     // ---- describe --------------------------------------------------------------

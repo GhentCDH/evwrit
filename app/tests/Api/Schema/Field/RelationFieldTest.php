@@ -39,7 +39,7 @@ class RelationFieldTest extends TestCase
 
     public function testSchemaArrayDescribesIdLabelObject(): void
     {
-        $schema = $this->field()->lookup('/api/model/script_type')->toSchemaArray($this->router());
+        $schema = $this->field()->lookup('/api/crouton/model/script_type')->toSchemaArray($this->router());
 
         self::assertSame('object', $schema['type']['type']);
         self::assertArrayHasKey('id', $schema['type']['properties']);
@@ -47,7 +47,7 @@ class RelationFieldTest extends TestCase
         self::assertSame('autocomplete', $schema['fieldInput']['type']);
         self::assertSame('id', $schema['fieldInput']['options']['valueKey']);
         self::assertSame('label', $schema['fieldInput']['options']['labelKey']);
-        self::assertSame('/api/model/script_type', $schema['fieldInput']['options']['resource']);
+        self::assertSame('/api/crouton/model/script_type', $schema['fieldInput']['options']['resource']);
     }
 
     public function testWriteValueStoresOnlyForeignKeyId(): void
@@ -79,9 +79,9 @@ class RelationFieldTest extends TestCase
     {
         $schema = $this->field()
             ->autowireResource()
-            ->toSchemaArray($this->router(), $this->resolver('/api/model/annotation_script_type/schema'));
+            ->toSchemaArray($this->router(), $this->resolver('/api/crouton/model/annotation_script_type/schema'));
 
-        self::assertSame('/api/model/annotation_script_type/schema', $schema['fieldInput']['options']['resource']);
+        self::assertSame('/api/crouton/model/annotation_script_type/schema', $schema['fieldInput']['options']['resource']);
     }
 
     public function testAutowireWithoutMatchingSchemaOmitsResource(): void
